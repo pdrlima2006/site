@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>PE Browser — pré-visualização da interface</title>
+<meta name="description" content="Pré-visualização interativa da interface do PE Browser: abas, perfil gráfico AUTO/PERFORMANCE/COMPATIBILITY, modo USB DISPLAY OPTIMIZATION e o painel VIDEO & GPU DIAGNOSTICS, com dados simulados para demonstração." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%96%A5%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f3f5f7; --panel: #ffffff; --hairline: #dde2e8;
+    --ink: #1b2027; --ink-dim: #5b6673;
+    --signal: #b9730a; --signal-cool: #0f8f82; --alert: #c0392b;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151a; --panel: #171c22; --hairline: #262d36;
+      --ink: #d7dde2; --ink-dim: #7a8694;
+      --signal: #ffb454; --signal-cool: #5fd0c0; --alert: #e5533d;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151a; --panel: #171c22; --hairline: #262d36;
+    --ink: #d7dde2; --ink-dim: #7a8694;
+    --signal: #ffb454; --signal-cool: #5fd0c0; --alert: #e5533d;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; }
+
+  .demo-banner {
+    background: var(--signal); color: #1b1d21; font-size: 12px;
+    padding: 8px 16px; text-align: center;
+  }
+
+  .toolbar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--hairline); flex-wrap: wrap; }
+  .nav-buttons { display: flex; gap: 4px; }
+  .nav-buttons button { background: transparent; border: 1px solid var(--hairline); color: var(--ink); width: 30px; height: 30px; border-radius: 4px; cursor: not-allowed; font-size: 14px; opacity: .45; }
+  #btn-reload { cursor: pointer; opacity: 1; }
+  #btn-reload:hover { border-color: var(--signal-cool); color: var(--signal-cool); }
+
+  #address-wrap { flex: 1; min-width: 180px; position: relative; }
+  #address-bar { width: 100%; padding: 7px 12px; border-radius: 4px; border: 1px solid var(--hairline); background: var(--bg); color: var(--ink); font-size: 13px; }
+  #address-note { font-size: 11px; color: var(--ink-dim); margin-top: 4px; opacity: 0; transition: opacity .25s; }
+  #address-note.show { opacity: 1; }
+
+  .right-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #profile-select { background: var(--bg); color: var(--ink); border: 1px solid var(--hairline); border-radius: 4px; padding: 6px 8px; font-size: 12px; }
+  .switch { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-dim); cursor: pointer; user-select: none; }
+  .switch input:checked + span { color: var(--signal); }
+  #btn-new-tab { background: transparent; border: 1px solid var(--hairline); color: var(--ink); border-radius: 4px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+  #btn-new-tab:hover { border-color: var(--signal-cool); color: var(--signal-cool); }
+
+  #tab-strip { display: flex; gap: 4px; padding: 6px 10px 0; background: var(--bg); overflow-x: auto; }
+  .tab { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 4px 4px 0 0; background: var(--panel); color: var(--ink-dim); white-space: nowrap; cursor: pointer; }
+  .tab.active { color: var(--ink); box-shadow: inset 0 2px 0 var(--signal-cool); }
+
+  #new-tab-note { font-size: 11px; color: var(--ink-dim); padding: 4px 12px; opacity: 0; transition: opacity .25s; }
+  #new-tab-note.show { opacity: 1; }
+
+  main { padding: 20px 16px 40px; }
+  .video-pane { background: var(--panel); border: 1px solid var(--hairline); border-radius: 3px; aspect-ratio: 16 / 9; max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--ink-dim); padding: 24px; }
+
+  .grid-modules { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .module { background: var(--panel); border: 1px solid var(--hairline); border-radius: 3px; padding: 14px 16px 16px; border-top: 2px solid var(--hairline); }
+  .module.wide { grid-column: 1 / -1; }
+  .module h2 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin: 0 0 12px; }
+  .module h2 .tick { width: 7px; height: 7px; border-radius: 1px; background: var(--signal-cool); flex-shrink: 0; }
+  .rows { display: grid; grid-template-columns: auto 1fr; row-gap: 8px; column-gap: 16px; }
+  .rows .label { color: var(--ink-dim); }
+  .rows .value { font-family: "Cascadia Mono", Consolas, "SFMono-Regular", monospace; word-break: break-word; }
+  .value.ok { color: var(--signal-cool); } .value.warn { color: var(--signal); } .value.bad { color: var(--alert); }
+  #last-update { font-size: 11px; color: var(--ink-dim); font-family: Consolas, monospace; display: block; margin: -4px 0 14px; }
+
+  #bottleneck-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  #bottleneck-list li { padding: 8px 10px; border-left: 2px solid var(--signal); background: var(--bg); border-radius: 2px; }
+  #bottleneck-list li.ok { border-left-color: var(--signal-cool); }
+  #bottleneck-list li.bad { border-left-color: var(--alert); }
+
+  body.usb-opt * { transition: none !important; animation: none !important; }
+
+  @media (max-width: 720px) { .grid-modules { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+  <div class="demo-banner">
+    Esta página mostra dados reais que o navegador pode ler sem riscos (GPU via WebGL, núcleos do processador, tela) e toca um vídeo real do YouTube se você colar o link. O resto — driver, modelo do adaptador USB, uso de CPU/RAM, navegação livre — nenhum site consegue ler, por segurança do próprio navegador. Esse diagnóstico completo só existe no aplicativo desktop (Electron), no Windows.
+  </div>
+
+  <div class="toolbar">
+    <div class="nav-buttons">
+      <button title="Voltar (indisponível nesta prévia)">&#8592;</button>
+      <button title="Avançar (indisponível nesta prévia)">&#8594;</button>
+      <button id="btn-reload" title="Reiniciar a amostragem simulada">&#8635;</button>
+    </div>
+    <div id="address-wrap">
+      <input id="address-bar" type="text" placeholder="Pesquisar ou digitar um endereço" />
+      <div id="address-note">Cole um link do YouTube para tocar um vídeo real — outros sites bloqueiam ser exibidos dentro de uma página de terceiros, por segurança deles.</div>
+    </div>
+    <div class="right-controls">
+      <select id="profile-select" title="Perfil de desempenho gráfico">
+        <option value="AUTO">AUTO</option>
+        <option value="PERFORMANCE">PERFORMANCE</option>
+        <option value="COMPATIBILITY">COMPATIBILITY</option>
+      </select>
+      <label class="switch" title="USB DISPLAY OPTIMIZATION">
+        <input type="checkbox" id="usb-opt-toggle" />
+        <span>USB DISPLAY OPTIMIZATION</span>
+      </label>
+      <button id="btn-new-tab" title="Nova aba">+</button>
+    </div>
+  </div>
+
+  <div id="tab-strip">
+    <div class="tab" data-tab="video">YouTube (demonstração)</div>
+    <div class="tab active" data-tab="diag">VIDEO &amp; GPU DIAGNOSTICS</div>
+  </div>
+  <div id="new-tab-note">Nesta prévia, novas abas não abrem conteúdo real — baixe o projeto para navegar de verdade.</div>
+
+  <main>
+    <section id="pane-video" class="video-pane" style="display:none">
+      <span>▶ Cole um link do YouTube na barra de endereço para tocar um vídeo real aqui.</span>
+    </section>
+    <p id="video-note" style="display:none;max-width:760px;margin:10px auto 0;font-size:11px;color:var(--ink-dim);text-align:center;">Se aparecer uma mensagem de bloqueio ao tocar o vídeo, é porque esse vídeo específico tem a incorporação (embedding) desativada pelo próprio autor no YouTube — tente outro link.</p>
+
+    <section id="pane-diag">
+      <span id="last-update"></span>
+      <div class="grid-modules">
+        <div class="module">
+          <h2><i class="tick"></i>Decodificação de vídeo</h2>
+          <div class="rows" id="decode-grid"></div>
+        </div>
+        <div class="module">
+          <h2><i class="tick"></i>Renderização da interface (Chromium)</h2>
+          <div class="rows" id="render-grid"></div>
+        </div>
+        <div class="module">
+          <h2><i class="tick"></i>Saída para o monitor (adaptador USB)</h2>
+          <div class="rows" id="output-grid"></div>
+        </div>
+        <div class="module">
+          <h2><i class="tick"></i>YouTube — reprodução simulada</h2>
+          <div class="rows" id="youtube-grid"></div>
+        </div>
+        <div class="module">
+          <h2><i class="tick"></i>CPU e memória (simulado)</h2>
+          <div class="rows" id="system-grid"></div>
+        </div>
+        <div class="module wide">
+          <h2><i class="tick"></i>Gargalos identificados</h2>
+          <ul id="bottleneck-list"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+function row(c, label, value, cls) {
+  const l = document.createElement('div'); l.className = 'label'; l.textContent = label;
+  const v = document.createElement('div'); v.className = 'value' + (cls ? ' ' + cls : ''); v.textContent = value;
+  c.appendChild(l); c.appendChild(v);
+}
+function clear(el) { el.innerHTML = ''; }
+
+const state = { profile: 'AUTO', usbOpt: false, framesTotais: 0, framesPerdidos: 0, realVideo: null };
+
+const PROFILE_PROFILES = {
+  AUTO: { cpuBase: 22, dropRate: 0.3 },
+  PERFORMANCE: { cpuBase: 15, dropRate: 0.1 },
+  COMPATIBILITY: { cpuBase: 72, dropRate: 2.6 }
+};
+
+function detectRealGPU() {
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    if (!gl) return { disponivel: false, motivo: 'WebGL não suportado neste navegador.' };
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    if (!dbg) return { disponivel: false, motivo: 'Extensão de depuração do WebGL bloqueada neste navegador.' };
+    return { disponivel: true, renderer: gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) };
+  } catch (e) {
+    return { disponivel: false, motivo: 'Falha ao consultar WebGL neste navegador.' };
+  }
+}
+function detectRealBrowserData() {
+  state.realGpu = detectRealGPU();
+  state.cores = navigator.hardwareConcurrency ? (navigator.hardwareConcurrency + ' núcleos lógicos') : 'não exposto por este navegador';
+  state.deviceMemory = ('deviceMemory' in navigator) ? ('≥ ' + navigator.deviceMemory + ' GB (faixa aproximada, não exata)') : 'não exposto por este navegador (recurso só existe em Chrome/Edge)';
+  state.screenInfo = window.screen.width + '×' + window.screen.height + ' (' + window.screen.colorDepth + '-bit)';
+}
+
+function tick() {
+  const p = PROFILE_PROFILES[state.profile];
+  const usbBonus = state.usbOpt ? -6 : 0;
+  const cpu = Math.max(3, Math.round(p.cpuBase + usbBonus + (Math.random() * 8 - 4)));
+  const ram = Math.round(5800 + Math.random() * 300);
+  state.framesTotais += 150;
+  const dropThisTick = Math.round((p.dropRate / 100) * 150 * (0.6 + Math.random() * 0.8));
+  state.framesPerdidos += dropThisTick;
+  renderAll({ cpu, ram });
+}
+
+function renderAll({ cpu, ram }) {
+  renderDecode();
+  renderRender();
+  renderOutput();
+  renderYoutube();
+  renderSystem(cpu, ram);
+  renderBottlenecks(cpu);
+  document.getElementById('last-update').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR') + ' — dados simulados';
+}
+
+function renderDecode() {
+  const el = document.getElementById('decode-grid'); clear(el);
+  if (state.realGpu.disponivel) {
+    row(el, 'GPU detectada (dado real, via WebGL)', state.realGpu.renderer, 'ok');
+  } else {
+    row(el, 'GPU detectada (via WebGL)', state.realGpu.motivo, 'warn');
+  }
+  row(el, 'Versão do driver', 'nenhuma página web consegue ler isso — exige acesso ao sistema operacional (só no app desktop)');
+  row(el, 'Aceleração de hardware', state.profile === 'COMPATIBILITY' ? 'renderização da UI em software — decodificação de vídeo permanece intacta' : 'ativa (conforme o perfil escolhido)', state.profile === 'COMPATIBILITY' ? 'warn' : 'ok');
+  row(el, 'Observação', 'A decodificação ocorre sempre na GPU (ou na CPU) — nunca no adaptador USB.');
+}
+function renderRender() {
+  const el = document.getElementById('render-grid'); clear(el);
+  row(el, 'Perfil ativo', state.profile, 'ok');
+  row(el, 'Flags aplicadas', state.profile === 'AUTO' ? 'nenhuma (Chromium decide sozinho)' : state.profile === 'PERFORMANCE' ? 'enable-gpu-rasterization, enable-zero-copy' : 'disable-gpu-rasterization');
+  row(el, 'Detalhamento completo', 'ver chrome://gpu (só no app real)');
+}
+function renderOutput() {
+  const el = document.getElementById('output-grid'); clear(el);
+  row(el, 'Modelo do adaptador USB', 'não detectável por nenhuma página web — exige WMI do Windows (só no app desktop)', 'warn');
+  row(el, 'Resolução/profundidade da tela (dado real)', state.screenInfo, 'ok');
+  row(el, 'Função real no pipeline', 'Recebe o quadro já renderizado pela GPU e o transmite ao monitor — não decodifica vídeo.');
+}
+function renderYoutube() {
+  const el = document.getElementById('youtube-grid'); clear(el);
+  const pct = (state.framesPerdidos / state.framesTotais) * 100;
+  row(el, 'Vídeo real incorporado', state.realVideo ? ('sim — ID ' + state.realVideo) : 'nenhum (cole um link do YouTube na barra de endereço)', state.realVideo ? 'ok' : undefined);
+  if (state.realVideo) row(el, 'Frames perdidos do vídeo real', 'inacessível: o player é um iframe de outro domínio (youtube.com) — restrição de segurança entre origens, não falta de esforço.', 'warn');
+  row(el, 'Resolução (simulado)', '1920×1080', 'ok');
+  row(el, 'Frames totais (simulado)', state.framesTotais);
+  row(el, 'Frames perdidos (simulado)', `${state.framesPerdidos}  (${pct.toFixed(2)}%)`, pct > 2 ? 'bad' : pct > 0.5 ? 'warn' : 'ok');
+}
+function renderSystem(cpu, ram) {
+  const el = document.getElementById('system-grid'); clear(el);
+  row(el, 'Núcleos lógicos (dado real)', state.cores, 'ok');
+  row(el, 'Memória do dispositivo (dado real, aproximado)', state.deviceMemory, state.deviceMemory.indexOf('não exposto') === 0 ? 'warn' : 'ok');
+  row(el, 'Uso de CPU (simulado)', cpu + '%', cpu > 85 ? 'bad' : cpu > 60 ? 'warn' : 'ok');
+  row(el, 'Uso de memória (simulado)', `${ram} MB / 16384 MB`, 'ok');
+  row(el, 'Modo USB DISPLAY OPTIMIZATION', state.usbOpt ? 'ativo' : 'inativo', state.usbOpt ? 'ok' : undefined);
+}
+function renderBottlenecks(cpu) {
+  const list = document.getElementById('bottleneck-list'); list.innerHTML = '';
+  const items = [];
+  const pct = (state.framesPerdidos / state.framesTotais) * 100;
+  if (pct > 2 && cpu > 70) items.push({ text: 'Perda de frames elevada coincidindo com CPU alta: indício de decodificação por software (simulação do perfil COMPATIBILITY).', level: 'bad' });
+  else if (pct > 2) items.push({ text: 'Perda de frames elevada sem CPU alta: investigue o transporte até o monitor (driver do adaptador USB).', level: 'bad' });
+  if (!state.usbOpt && pct > 1) items.push({ text: 'Considere ativar USB DISPLAY OPTIMIZATION para reduzir efeitos visuais concorrentes.', level: 'warn' });
+  if (items.length === 0) { const li = document.createElement('li'); li.className = 'ok'; li.textContent = 'Nenhum gargalo identificado nos dados simulados até agora.'; list.appendChild(li); return; }
+  items.forEach(it => { const li = document.createElement('li'); li.className = it.level; li.textContent = it.text; list.appendChild(li); });
+}
+
+document.getElementById('profile-select').addEventListener('change', e => { state.profile = e.target.value; tick(); });
+document.getElementById('usb-opt-toggle').addEventListener('change', e => {
+  state.usbOpt = e.target.checked;
+  document.body.classList.toggle('usb-opt', state.usbOpt);
+  tick();
+});
+document.getElementById('btn-reload').addEventListener('click', () => { state.framesTotais = 0; state.framesPerdidos = 0; tick(); });
+
+function extractYouTubeId(url) {
+  const patterns = [/youtu\.be\/([a-zA-Z0-9_-]{6,})/, /[?&]v=([a-zA-Z0-9_-]{6,})/, /youtube\.com\/embed\/([a-zA-Z0-9_-]{6,})/];
+  for (const p of patterns) { const m = url.match(p); if (m) return m[1]; }
+  return null;
+}
+const addressBarInput = document.getElementById('address-bar');
+addressBarInput.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const ytId = extractYouTubeId(addressBarInput.value.trim());
+  const note = document.getElementById('address-note');
+  if (ytId) {
+    state.realVideo = ytId;
+    document.getElementById('pane-video').innerHTML =
+      '<iframe width="100%" height="100%" style="border:0;border-radius:3px" src="https://www.youtube.com/embed/' + ytId + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelector('.tab[data-tab="video"]').classList.add('active');
+    document.getElementById('pane-diag').style.display = 'none';
+    document.getElementById('pane-video').style.display = 'flex';
+    document.getElementById('video-note').style.display = 'block';
+  } else {
+    note.textContent = 'A maioria dos sites bloqueia ser exibida dentro de uma página de terceiros — segurança deles, não uma limitação desta prévia. Cole um link do YouTube para um player real.';
+    note.classList.add('show');
+    setTimeout(() => note.classList.remove('show'), 4500);
+  }
+});
+document.getElementById('btn-new-tab').addEventListener('click', () => {
+  const note = document.getElementById('new-tab-note');
+  note.classList.add('show');
+  setTimeout(() => note.classList.remove('show'), 3000);
+});
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    const isDiag = t.dataset.tab === 'diag';
+    document.getElementById('pane-diag').style.display = isDiag ? '' : 'none';
+    document.getElementById('pane-video').style.display = isDiag ? 'none' : 'flex';
+    document.getElementById('video-note').style.display = isDiag ? 'none' : (state.realVideo ? 'block' : 'none');
+  });
+});
+
+detectRealBrowserData();
+tick();
+setInterval(tick, 2500);
+</script>
+</body>
+</html>
